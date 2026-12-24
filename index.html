@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>合成オッズ計算</title>
+<meta name="claude:search" content="ボートレースの合成オッズ計算機。艇番の色ボタンをタップして3連単、3連複、2連単、2連複、単勝の買い目を作り、オッズ、予算、的中率を入れると、合成オッズ、期待値、買いの判定、100円単位の資金配分が出る。水色の結果欄が上に残るスマホ向けの画面。競艇の払戻均等の配分ツール。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="合成オッズ">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071c21);--ink:light-dark(#10262b,#e8f4f5);--sub:light-dark(#47626a,#a3bfc4);--line:light-dark(#c9dadd,#2b4d55);--water:light-dark(#0b6f86,#0a4d5e);--field:light-dark(#eef6f7,#0f2c33);--go:light-dark(#c8321c,#ff8067)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "Hiragino Sans",sans-serif;overflow-x:clip}
+section,header{padding:18px max(16px,calc(50vw - 340px))}
+h1,h2,p{margin:0}h2{font-size:18px;font-weight:900}
+input,button{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--field);padding:6px 10px}
+button{font-weight:700;cursor:pointer}button:disabled{opacity:.45}:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+label{font-size:14px;font-weight:700}small{font-size:13px;color:var(--sub)}
+.n1{background:#fff;color:#111}.n2{background:#111;color:#fff}.n3{background:#d8261c;color:#fff}.n4{background:#1746d1;color:#fff}.n5{background:#ffe11a;color:#111}.n6{background:#0b7a34;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--water);color:#fff;position:sticky;top:0;z-index:2;padding-block:10px}
+h1{font-size:14px;font-weight:700}
+.big{display:flex;align-items:end;justify-content:space-between;gap:12px}
+#syn{font-size:46px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#ver{font-size:22px;font-weight:900;text-align:right;line-height:1.2}
+#note{font-size:14px;min-height:22px}
+</style>
+<header><h1>合成オッズ</h1>
+<div class="big"><div id="syn">–</div><div id="ver">買い目を選ぶ</div></div>
+<p id="note" aria-live="polite"></p></header>
+<style>
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:8px}
+.seg button{padding:4px 2px;font-size:14px}.seg [aria-pressed=true]{background:var(--water);color:#fff;border-color:var(--water)}
+.p{display:grid;grid-template-columns:52px repeat(6,minmax(0,1fr)) 44px;gap:5px;align-items:center;margin-top:8px;font-size:14px;font-weight:700}
+.p button{padding:0}.p .k{font-weight:900;font-size:18px;border:1px solid #8aa0a5;opacity:.32}.p .k[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--go)}
+.go{width:100%;margin-top:14px;background:var(--water);color:#fff;border:0}
+</style>
+<section><h2>買い目を作る</h2>
+<div class="seg" id="type"></div><div class="seg" id="mode"></div>
+<div id="pick"></div>
+<button class="go" id="add">艇番を選んでください</button></section>
+<style>.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.g input{width:100%}#cond{padding-block:4px 12px}</style>
+<section id="cond"><div class="g"><div><label for="bud">予算（円）</label><input id="bud" inputmode="numeric" value="1000"></div>
+<div><label for="hit">自分の的中率（%）任意</label><input id="hit" inputmode="decimal" placeholder="例 40"></div>
+<div><label for="ms">買う合成オッズ（倍以上）</label><input id="ms" inputmode="decimal" value="3"></div>
+<div><label for="me">買う期待値（%以上）</label><input id="me" inputmode="numeric" value="120"></div></div></section>
+<style>
+#list{border-top:2px solid var(--ink);margin-top:10px}#list>p{padding:18px 0;color:var(--sub)}
+.r{display:grid;grid-template-columns:44px 94px minmax(0,1fr) 92px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:5px 0}
+.r.off{opacity:.5}.r button{padding:0}.r input{width:100%;text-align:right;font-weight:700}
+.b{display:flex;gap:3px}.b i{font-style:normal;font-weight:900;width:29px;height:32px;display:grid;place-items:center;border-radius:5px;border:1px solid #8aa0a5}
+.m{text-align:right;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums}.m small{display:block;font-weight:500}.m .bad{color:var(--go);font-weight:700}
+.t{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+</style>
+<section><div class="t"><h2>オッズと配分 <small id="cnt"></small></h2><div><button id="new">次のレースへ</button> <button id="undo" hidden>元に戻す</button></div></div>
+<div id="list"></div>
+<p style="margin-top:10px"><small id="sum"></small></p></section>
+<style>#how{background:var(--field)}#how p{margin-top:8px}</style>
+<section id="how"><h2>見方</h2>
+<p><b>合成オッズ</b>は、どの目が当たっても払戻がそろうように買ったときの、全体の倍率です。</p>
+<p><b>期待値</b>は、的中率 × 合成オッズです。100%が損益の境目です。的中率を空にすると、合成オッズだけで判定します。</p>
+<p><b>市場の見立て</b>は、払戻率75%から逆算した的中率です。自分の的中率がこれを大きく上回るときほど、高く見積もりすぎていないか確かめてください。</p>
+<p>「外す」で目を抜くと、当たる確率も下がります。的中率も下げてください。オッズは締切まで動きます。</p></section>
+<script>{
+const $=i=>document.getElementById(i),K='gosei2';
+const T={'3連単':[3,1],'3連複':[3,0],'2連単':[2,1],'2連複':[2,0],'単勝':[1,1]};
+const fresh=()=>({pick:[[],[],[]],c:[],o:{},x:{}});
+let S={type:'3連単',mode:'流し',hit:'',bud:'1000',ms:'3',me:'120',...fresh()},old=null;
+const num=v=>{const n=parseFloat(String(v).normalize('NFKC').replace(/,/g,''));return n>0?n:0};
+const name=c=>[...c].join(T[S.type][1]?'-':'=');
+function combos(){
+  const [n,ord]=T[S.type],p=S.mode==='BOX'?Array(n).fill(S.pick[0]):S.pick.slice(0,n);
+  let a=[''];for(const g of p)a=a.flatMap(s=>g.filter(k=>!s.includes(k)).map(k=>s+k));
+  return [...new Set(ord?a:a.map(s=>[...s].sort().join('')))].sort();
+}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch{}window.claude?.hot?.snapshot(()=>S)}
+function split(a,u){const w=a.map(()=>1);for(let k=a.length;k<u;k++){let j=0;for(let i=1;i<a.length;i++)if(a[i]*w[i]<a[j]*w[j])j=i;w[j]++}return w}
+function picker(){
+  const seg=(id,l,v)=>$(id).innerHTML=l.map(t=>`<button id="${id}-${t}" data-v="${t}" aria-pressed="${t===v}">${t}</button>`).join('');
+  seg('type',Object.keys(T),S.type);seg('mode',['流し','BOX'],S.mode);$('mode').hidden=S.type==='単勝';
+  const [n,ord]=T[S.type],box=S.mode==='BOX'&&n>1,rows=box?1:n;
+  $('pick').innerHTML=Array.from({length:rows},(_,r)=>`<div class="p"><span>${box?'選ぶ艇':ord?r+1+'着':r+1+'艇目'}</span>${[1,2,3,4,5,6].map(k=>`<button class="k n${k}" id="p${r}${k}" data-r="${r}" data-k="${k}" aria-pressed="${S.pick[r].includes(''+k)}" aria-label="${box?'':r+1+'番目 '}${k}号艇">${k}</button>`).join('')}<button id="p${r}a" data-r="${r}" data-k="all">全</button></div>`).join('');
+  label();
+}
+function label(){const c=combos(),n=c.filter(x=>!S.c.includes(x)).length;$('add').disabled=!n;$('add').textContent=n?n+'点を追加':c.length?'追加済みです':'艇番を選んでください'}
+function draw(){
+  $('list').innerHTML=S.c.length?S.c.map(c=>`<div class="r" id="r${c}"><button data-x="${c}" aria-label="${name(c)}を外す・戻す">外す</button><span class="b">${[...c].map(n=>`<i class="n${n}">${n}</i>`).join('')}</span><input id="o${c}" data-o="${c}" inputmode="decimal" autocomplete="off" placeholder="オッズ" aria-label="${name(c)}のオッズ"><div class="m" id="m${c}"></div></div>`).join(''):'<p>買い目を追加すると、ここにオッズの入力欄が並びます。</p>';
+  for(const c of S.c)$('o'+c).value=S.o[c]||'';
+  calc();
+}
+function calc(){
+  const on=S.c.filter(c=>!S.x[c]),ok=on.filter(c=>num(S.o[c])>=1),od=ok.map(c=>num(S.o[c]));
+  const miss=on.length-ok.length,p=Math.min(num(S.hit),100)/100,u=Math.min(Math.floor(num(S.bud)/100),5000);
+  const syn=od.length?1/od.reduce((s,x)=>s+1/x,0):0,ev=p*syn*100,ms=num(S.ms),me=num(S.me);
+  $('cnt').textContent=S.c.length?on.length+'点'+(miss?'（未入力'+miss+'）':''):'';
+  $('syn').textContent=syn?(Math.floor(syn*100+1e-9)/100).toFixed(2)+'倍':'–';
+  $('ver').textContent=!S.c.length?'買い目を選ぶ':!syn?'オッズを入力':miss?'入力中':syn>=ms&&(!p||ev>=me)?(p?'買い候補':'合成クリア'):'見送り';
+  const need=p?Math.max(ms,me/100/p):ms;
+  $('note').textContent=!syn?'':`${p?`期待値 ${Math.round(ev)}%　`:''}市場の見立て ${Math.round(Math.min(75/syn,100))}%　必要 ${(Math.ceil(need*10-1e-9)/10).toFixed(1)}倍`;
+  const w=u<ok.length||!od.length?[]:split(od,u),tot=w.reduce((s,x)=>s+x,0)*100,pays=w.map((x,i)=>Math.round(x*od[i]*100));
+  $('sum').textContent=w.length?`合計 ${tot.toLocaleString()}円　払戻 ${Math.min(...pays).toLocaleString()}〜${Math.max(...pays).toLocaleString()}円`:ok.length?`予算が足りません。${ok.length}点には${(ok.length*100).toLocaleString()}円以上が必要です。`:'';
+  for(const c of S.c){
+    const r=$('r'+c),i=ok.indexOf(c),off=!!S.x[c];
+    r.className='r'+(off?' off':'');r.firstElementChild.textContent=off?'戻す':'外す';
+    $('m'+c).innerHTML=i>=0&&w.length?`${(w[i]*100).toLocaleString()}円<small class="${pays[i]<tot?'bad':''}">${pays[i]<tot?'損 ':''}払戻${pays[i].toLocaleString()}</small>`:'';
+  }
+}
+const all=()=>{for(const k of['hit','bud','ms','me'])$(k).value=S[k];picker();draw()};
+const keep=()=>{old=JSON.stringify(S);$('undo').hidden=false};
+$('type').onclick=e=>{const v=e.target.dataset.v;if(!v||v===S.type)return;if(S.c.length)keep();S={...S,...fresh(),type:v};all();save()};
+$('mode').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.mode=v;picker();save()};
+$('pick').onclick=e=>{const {r,k}=e.target.dataset;if(!k)return;const a=S.pick[r];S.pick[r]=k==='all'?(a.length===6?[]:[...'123456']):a.includes(k)?a.filter(x=>x!==k):[...a,k].sort();
+  for(const b of $('pick').querySelectorAll('.k'))b.setAttribute('aria-pressed',S.pick[b.dataset.r].includes(b.dataset.k));label();save()};
+$('add').onclick=()=>{S.c=[...new Set([...S.c,...combos()])].sort();S.pick=[[],[],[]];picker();draw();save()};
+for(const k of['hit','bud','ms','me'])$(k).oninput=e=>{S[k]=e.target.value;calc();save()};
+$('list').oninput=e=>{const c=e.target.dataset.o;if(c){S.o[c]=e.target.value;calc();save()}};
+$('list').onkeydown=e=>{if(e.key==='Enter'){const a=[...$('list').querySelectorAll('input')];a[a.indexOf(e.target)+1]?.focus()}};
+$('list').onclick=e=>{const c=e.target.dataset.x;if(c){S.x[c]=!S.x[c];calc();save()}};
+$('new').onclick=()=>{if(!S.c.length)return;keep();S={...S,...fresh(),hit:''};all();save();scrollTo(0,0)};
+$('undo').onclick=()=>{S=JSON.parse(old);$('undo').hidden=true;all();save()};
+function start(d){try{const l=d?.c?d:JSON.parse(localStorage.getItem(K));if(l?.c&&T[l.type])S={...S,...l}}catch{}all()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
