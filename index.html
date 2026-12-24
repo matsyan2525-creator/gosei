@@ -51,7 +51,7 @@ h1{font-size:14px;font-weight:700}
 .m{text-align:right;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums}.m small{display:block;font-weight:500}.m .bad{color:var(--go);font-weight:700}
 .t{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 </style>
-<section><div class="t"><h2>オッズと配分 <small id="cnt"></small></h2><div><button id="new">次のレースへ</button> <button id="undo" hidden>元に戻す</button></div></div>
+<section><div class="t"><h2>オッズと配分 <small id="cnt"></small></h2></div>
 <div id="list"></div>
 <p style="margin-top:10px"><small id="sum"></small></p></section>
 <style>#how{background:var(--field)}#how p{margin-top:8px}</style>
@@ -60,6 +60,8 @@ h1{font-size:14px;font-weight:700}
 <p><b>期待値</b>は、的中率 × 合成オッズです。100%が損益の境目です。的中率を空にすると、合成オッズだけで判定します。</p>
 <p><b>市場の見立て</b>は、払戻率75%から逆算した的中率です。自分の的中率がこれを大きく上回るときほど、高く見積もりすぎていないか確かめてください。</p>
 <p>「外す」で目を抜くと、当たる確率も下がります。的中率も下げてください。オッズは締切まで動きます。</p></section>
+<style>footer{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;padding:10px max(16px,calc(50vw - 340px));background:var(--bg);border-top:1px solid var(--line)}footer button{flex:1;min-height:50px}#new{border:2px solid var(--go);color:var(--go);background:var(--bg)}</style>
+<footer><button id="undo" hidden>元に戻す</button><button id="new">リセット</button></footer>
 <script>{
 const $=i=>document.getElementById(i),K='gosei2';
 const T={'3連単':[3,1],'3連複':[3,0],'2連単':[2,1],'2連複':[2,0],'単勝':[1,1]};
@@ -115,7 +117,7 @@ for(const k of['hit','bud','ms','me'])$(k).oninput=e=>{S[k]=e.target.value;calc(
 $('list').oninput=e=>{const c=e.target.dataset.o;if(c){S.o[c]=e.target.value;calc();save()}};
 $('list').onkeydown=e=>{if(e.key==='Enter'){const a=[...$('list').querySelectorAll('input')];a[a.indexOf(e.target)+1]?.focus()}};
 $('list').onclick=e=>{const c=e.target.dataset.x;if(c){S.x[c]=!S.x[c];calc();save()}};
-$('new').onclick=()=>{if(!S.c.length)return;keep();S={...S,...fresh(),hit:''};all();save();scrollTo(0,0)};
+$('new').onclick=()=>{if(!S.c.length&&!S.hit&&!S.pick.some(p=>p.length))return;keep();S={...S,...fresh(),hit:''};all();save();scrollTo(0,0)};
 $('undo').onclick=()=>{S=JSON.parse(old);$('undo').hidden=true;all();save()};
 function start(d){try{const l=d?.c?d:JSON.parse(localStorage.getItem(K));if(l?.c&&T[l.type])S={...S,...l}}catch{}all()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
